@@ -1,0 +1,185 @@
+1. procedure to calculate percentile
+
+mysql> delimiter $$
+mysql> CREATE PROCEDURE calculate_percentile()
+    -> BEGIN
+    -> DECLARE done INT DEFAULT 0;
+    -> DECLARE v_sid INT;
+    -> DECLARE v_marks INT;
+    -> DECLARE v_students_with_higher_marks INT;
+    -> DECLARE v_total_students INT;
+    -> DECLARE v_percentile FLOAT;
+    -> DECLARE student_cursor CURSOR FOR
+    -> SELECT sid, marks FROM result WHERE marks IS NOT NULL;
+    -> DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+    -> SELECT COUNT(*) INTO v_total_students FROM result WHERE marks IS NOT NULL;
+    -> OPEN student_cursor;
+    -> read_loop: LOOP
+    -> FETCH student_cursor INTO v_sid, v_marks;
+    -> IF done THEN
+    -> LEAVE read_loop;
+    -> END IF;
+    -> SELECT COUNT(*) INTO v_students_with_higher_marks
+    -> FROM result
+    -> WHERE marks < v_marks;
+    -> SET v_percentile = (v_students_with_higher_marks / v_total_students) * 100;
+    -> UPDATE result
+    -> SET percentile = v_percentile
+    -> WHERE sid = v_sid;
+    -> END LOOP;
+    -> CLOSE student_cursor;
+    -> END $$
+Query OK, 0 rows affected (0.00 sec)
+
+mysql> delimiter ;
+
+2. function to calculate avg marks for category & gender
+
+mysql> -- for gender
+mysql> DELIMITER $$
+mysql> CREATE FUNCTION avg_marks_gender(in_gender CHAR(1))
+    -> RETURNS FLOAT
+    -> DETERMINISTIC
+    -> BEGIN
+    -> DECLARE avg_marks FLOAT;
+    -> SELECT AVG(r.marks) INTO avg_marks
+    -> FROM student s
+    -> JOIN result r ON s.sid = r.sid
+    -> WHERE s.gender = in_gender;
+    -> RETURN avg_marks;
+    -> END $$
+Query OK, 0 rows affected (0.02 sec)
+
+mysql> DELIMITER ;
+
+mysql> -- for category
+mysql> DELIMITER $$
+mysql> CREATE FUNCTION avg_marks_category(in_category VARCHAR(10))
+    -> RETURNS FLOAT
+    -> DETERMINISTIC
+    -> BEGIN
+    -> DECLARE avg_marks FLOAT;
+    -> SELECT AVG(r.marks) INTO avg_marks
+    -> FROM student s
+    -> JOIN result r ON s.sid = r.sid
+    -> WHERE s.category = in_category;
+    -> RETURN avg_marks;
+    -> END $$
+Query OK, 0 rows affected (0.02 sec)
+
+mysql> DELIMITER ;
+
+3. cursor for honours list
+
+mysql> create table honours_list (
+    -> hid int auto_increment primary key,
+    -> fullname varchar(50),
+    -> dob date,
+    -> eyear int,
+    -> marks int,
+    -> ranks int,
+    -> percentile float);
+Query OK, 0 rows affected (0.03 sec)
+
+mysql> desc honours_list;
++------------+-------------+------+-----+---------+----------------+
+| Field      | Type        | Null | Key | Default | Extra          |
++------------+-------------+------+-----+---------+----------------+
+| hid        | int         | NO   | PRI | NULL    | auto_increment |
+| fullname   | varchar(50) | YES  |     | NULL    |                |
+| dob        | date        | YES  |     | NULL    |                |
+| eyear      | int         | YES  |     | NULL    |                |
+| marks      | int         | YES  |     | NULL    |                |
+| ranks      | int         | YES  |     | NULL    |                |
+| percentile | float       | YES  |     | NULL    |                |
++------------+-------------+------+-----+---------+----------------+
+7 rows in set (0.00 sec)
+
+mysql> DELIMITER $$
+mysql> CREATE PROCEDURE CreateHonorsList(IN threshold FLOAT)
+    -> BEGIN
+    -> DECLARE done INT DEFAULT 0;
+    -> DECLARE student_full_name VARCHAR(200);
+    -> DECLARE student_dob DATE;
+    -> DECLARE exam_year INT;
+    -> DECLARE student_marks INT;
+    -> DECLARE student_rank INT;
+    -> DECLARE student_percentile FLOAT;
+    -> DECLARE cur CURSOR FOR
+    -> SELECT CONCAT(s.fname, ' ', s.lname) AS fullname,
+    -> s.dob,
+    -> s.year AS eyear,
+    -> r.marks,
+    -> r.ranks,
+    -> r.percentile
+    -> FROM student s
+    -> JOIN result r ON s.sid = r.sid
+    -> WHERE r.percentile IS NOT NULL;
+    -> DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+    -> OPEN cur;
+    -> read_loop: LOOP
+    -> FETCH cur INTO student_full_name, student_dob, exam_year, student_marks, student_rank, student_percentile;
+    -> IF done THEN
+    -> LEAVE read_loop;
+    -> END IF;
+    -> IF student_percentile >= threshold THEN
+    -> INSERT INTO honours_list (fullname, dob, eyear, marks, ranks, percentile)
+    -> VALUES (student_full_name, student_dob, exam_year, student_marks, student_rank, student_percentile);
+    -> END IF;
+    -> END LOOP;
+    -> CLOSE cur;
+    -> END $$
+Query OK, 0 rows affected (0.02 sec)
+
+mysql> DELIMITER ;
+
+mysql> CALL CreateHonorsList(90);
+Query OK, 0 rows affected (0.02 sec)
+
+mysql> select * from honours_list;
++-----+-----------------+------------+-------+-------+-------+------------+
+| hid | fullname        | dob        | eyear | marks | ranks | percentile |
++-----+-----------------+------------+-------+-------+-------+------------+
+|   1 | AARAV PATEL     | 2004-06-10 |  2023 |   201 |     1 |    97.9592 |
+|   2 | Shruti Deshmukh | 2004-08-14 |  2023 |   192 |     2 |    95.9184 |
+|   3 | Manish Verma    | 2005-07-09 |  2024 |   180 |     4 |    91.8367 |
+|   4 | Vishal Sharma   | 2004-02-10 |  2023 |   186 |     3 |    93.8775 |
++-----+-----------------+------------+-------+-------+-------+------------+
+4 rows in set (0.00 sec)
+
+4. cursor for centerwise average
+
+mysql> DELIMITER $$
+mysql> CREATE PROCEDURE GetCenterAverages()
+    -> BEGIN
+    -> DECLARE done INT DEFAULT 0;
+    -> DECLARE current_center_id INT;
+    -> DECLARE current_center_city VARCHAR(20);
+    -> DECLARE avg_marks FLOAT;
+    -> DECLARE cur CURSOR FOR
+    -> SELECT DISTINCT c.cid, c.ccity
+    -> FROM student_details sd
+    -> JOIN center c ON sd.pref_city = c.ccity;
+    -> DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+    -> OPEN cur;
+    -> read_loop: LOOP
+    -> FETCH cur INTO current_center_id, current_center_city;
+    -> IF done THEN
+    -> LEAVE read_loop;
+    -> END IF;
+    -> SELECT
+    -> AVG(r.marks) AS avg_marks
+    -> INTO avg_marks
+    -> FROM result r
+    -> JOIN student s ON r.sid = s.sid
+    -> JOIN student_details sd ON s.sid = sd.sid
+    -> WHERE sd.pref_city = current_center_city;
+    -> SELECT current_center_id AS center_id,
+    -> current_center_city AS center_city,
+    -> avg_marks AS average_marks;
+    -> END LOOP;
+    -> CLOSE cur;
+    -> END $$
+Query OK, 0 rows affected (0.02 sec)
+
+mysql> DELIMITER ;

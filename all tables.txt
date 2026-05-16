@@ -1,0 +1,114 @@
+mysql> desc student;								-- form
++---------------+--------------+------+-----+---------+----------------+
+| Field         | Type         | Null | Key | Default | Extra          |
++---------------+--------------+------+-----+---------+----------------+
+| fname         | varchar(100) | YES  |     | NULL    |                |
+| lname         | varchar(100) | YES  |     | NULL    |                |
+| gender        | char(1)      | YES  |     | NULL    |                |
+| dob           | date         | YES  |     | NULL    |                |
+| sid           | int          | NO   | PRI | NULL    | auto_increment |
+| house         | varchar(20)  | YES  |     | NULL    |                |
+| street        | varchar(20)  | YES  |     | NULL    |                |
+| city          | varchar(20)  | YES  |     | NULL    |                |
+| aadhar        | varchar(15)  | YES  |     | NULL    |                |
+| email         | varchar(30)  | YES  |     | NULL    |                |
+| phone         | varchar(15)  | YES  |     | NULL    |                |
+| year          | int          | YES  |     | NULL    |                |
+| category      | varchar(10)  | YES  |     | NULL    |                |
+| age           | int          | YES  |     | NULL    |                |
+| admit_card_id | int          | YES  | UNI | NULL    |                |
++---------------+--------------+------+-----+---------+----------------+
+15 rows in set (0.01 sec)
+
+mysql> desc student_details;							-- form
++-----------------+-------------+------+-----+---------+-------+
+| Field           | Type        | Null | Key | Default | Extra |
++-----------------+-------------+------+-----+---------+-------+
+| pname           | varchar(20) | YES  |     | NULL    |       |
+| pphone          | varchar(15) | YES  |     | NULL    |       |
+| pemail          | varchar(30) | YES  |     | NULL    |       |
+| tenth_percent   | int         | YES  |     | NULL    |       |
+| twelfth_percent | int         | YES  |     | NULL    |       |
+| pref_city       | varchar(20) | YES  |     | NULL    |       |
+| complications   | varchar(15) | YES  |     | NULL    |       |
+| passing_year_10 | int         | YES  |     | NULL    |       |
+| passing_year_12 | int         | YES  |     | NULL    |       |
+| course          | varchar(15) | YES  |     | NULL    |       |
+| college_name    | varchar(20) | YES  |     | NULL    |       |
+| board           | varchar(20) | YES  |     | NULL    |       |
+| sid             | int         | YES  | MUL | NULL    |       |
+| applied_for     | varchar(20) | YES  |     | NULL    |       |
++-----------------+-------------+------+-----+---------+-------+
+14 rows in set (0.00 sec)
+
+mysql> desc schedule;								-- already existing, can add more acc to year. for now 2023 and 2024
++---------+-------------+------+-----+---------+-------+
+| Field   | Type        | Null | Key | Default | Extra |
++---------+-------------+------+-----+---------+-------+
+| schid   | int         | NO   | PRI | NULL    |       |
+| schdate | date        | YES  |     | NULL    |       |
+| slot    | varchar(15) | YES  |     | NULL    |       |
++---------+-------------+------+-----+---------+-------+
+3 rows in set (0.00 sec)
+
+mysql> desc registration;							-- trigger
++--------+-------------+------+-----+---------+----------------+
+| Field  | Type        | Null | Key | Default | Extra          |
++--------+-------------+------+-----+---------+----------------+
+| status | varchar(10) | YES  |     | NULL    |                |
+| rdate  | date        | YES  |     | NULL    |                |
+| regid  | int         | NO   | PRI | NULL    | auto_increment |
+| sid    | int         | YES  | MUL | NULL    |                |
+| sched  | int         | YES  |     | NULL    |                |
++--------+-------------+------+-----+---------+----------------+
+5 rows in set (0.00 sec)
+
+mysql> desc exam;								-- tuples acc to schedule
++-------------+-------------+------+-----+---------+----------------+
+| Field       | Type        | Null | Key | Default | Extra          |
++-------------+-------------+------+-----+---------+----------------+
+| eid         | int         | NO   | PRI | NULL    | auto_increment |
+| total_marks | int         | YES  |     | NULL    |                |
+| edate       | date        | YES  |     | NULL    |                |
+| ename       | varchar(20) | YES  |     | NULL    |                |
+| type        | varchar(10) | YES  |     | NULL    |                |
+| schid       | int         | YES  | MUL | NULL    |                |
++-------------+-------------+------+-----+---------+----------------+
+6 rows in set (0.00 sec)
+
+mysql> desc question_paper;							-- tuples
++-----------------+-------------+------+-----+---------+-------+
+| Field           | Type        | Null | Key | Default | Extra |
++-----------------+-------------+------+-----+---------+-------+
+| qid             | int         | NO   | PRI | NULL    |       |
+| sets            | char(1)     | NO   | PRI | NULL    |       |
+| subject         | varchar(10) | YES  |     | NULL    |       |
+| total_questions | int         | YES  |     | NULL    |       |
+| medium          | varchar(15) | YES  |     | NULL    |       |
++-----------------+-------------+------+-----+---------+-------+
+5 rows in set (0.00 sec)
+
+mysql> desc result;								-- trigger
++-------------+-------+------+-----+---------+----------------+
+| Field       | Type  | Null | Key | Default | Extra          |
++-------------+-------+------+-----+---------+----------------+
+| resid       | int   | NO   | PRI | NULL    | auto_increment |
+| marks       | int   | YES  |     | NULL    |                |
+| admitcardid | int   | YES  | MUL | NULL    |                |
+| ranks       | int   | YES  |     | NULL    |                |
+| sid         | int   | YES  | MUL | NULL    |                |
+| percentile  | float | YES  |     | NULL    |                |
++-------------+-------+------+-----+---------+----------------+
+6 rows in set (0.00 sec)
+
+mysql> desc centre;								-- tuples
++----------+-------------+------+-----+---------+-------+
+| Field    | Type        | Null | Key | Default | Extra |
++----------+-------------+------+-----+---------+-------+
+| cid      | int         | NO   | PRI | NULL    |       |
+| ccity    | varchar(20) | YES  |     | NULL    |       |
+| invig    | int         | YES  |     | NULL    |       |
+| cpincode | int         | YES  |     | NULL    |       |
+| cname    | varchar(20) | YES  |     | NULL    |       |
++----------+-------------+------+-----+---------+-------+
+5 rows in set (0.00 sec)

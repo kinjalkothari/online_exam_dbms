@@ -1,0 +1,145 @@
+1. trigger for age update on student (derived attribute)
+
+mysql> DELIMITER //
+mysql> CREATE TRIGGER set_age_before_insert
+    -> BEFORE INSERT ON student
+    -> FOR EACH ROW
+    -> BEGIN
+    ->     SET NEW.age = TIMESTAMPDIFF(YEAR, NEW.dob, CURDATE());
+    -> END; //
+Query OK, 0 rows affected (0.03 sec)
+
+mysql> DELIMITER ;
+
+2. trigger for automatic admitcardid starting with 1000
+
+mysql> delimiter $$
+mysql> create trigger insert_admitcardid
+    -> before insert on student
+    -> for each row
+    -> begin
+    -> declare next_id INT;
+    -> select coalesce(MAX(admit_card_id), 999) + 1 INTO next_id FROM student;
+    -> set new.admit_card_id = next_id;
+    -> end; $$
+Query OK, 0 rows affected (0.04 sec)
+
+mysql> delimiter ;
+
+3. trigger to put sid (fk) in student details table when tuple is inserted in student
+
+mysql> delimiter //
+mysql> create trigger add_sid
+    -> after insert on student
+    -> for each row
+    -> begin
+    -> insert into student_details (sid, pname, pphone, pemail, tenth_percent, twelfth_percent, pref_city, complications, passing_year_10, passing_year_12, course, college_name, board)
+    -> values (NEW.sid, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)
+    -> on duplicate key update 
+    -> pname = values(pname),
+    -> pphone = values(pphone),
+    -> pemail = values(pemail),
+    -> tenth_percent = values(tenth_percent),
+    -> twelfth_percent = values(twelfth_percent),
+    -> pref_city = values(pref_city),
+    -> complications = values(complications),
+    -> passing_year_10 = values(passing_year_10),
+    -> passing_year_12 = values(passing_year_12),
+    -> course = values(course),
+    -> college_name = values(college_name),
+    -> board = values(board);
+    -> END; //
+Query OK, 0 rows affected (0.03 sec)
+
+mysql> delimiter ;
+
+4. trigger to add details to regis table
+
+mysql> delimiter //
+mysql> create trigger after_student_insert
+    -> after insert on student
+    -> for each row
+    -> begin
+    -> declare registration_status VARCHAR(10);
+    -> DECLARE rdate DATE;
+    -> SET rdate = STR_TO_DATE(CONCAT(NEW.year, '-01-01'), '%Y-%m-%d'); -- Use January 1st of the selected year
+    -> IF NEW.fname IS NOT NULL AND NEW.lname IS NOT NULL AND NEW.gender IS NOT NULL AND NEW.dob IS NOT NULL AND NEW.house IS NOT NULL AND NEW.street IS NOT NULL AND NEW.city IS NOT NULL AND NEW.aadhar IS NOT NULL AND NEW.email IS NOT NULL AND NEW.phone IS NOT NULL AND NEW.year IS NOT NULL THEN
+    -> SET registration_status = 'complete';
+    -> ELSE
+    -> SET registration_status = 'incomplete';
+    -> END IF;
+    -> INSERT INTO registration (rdate, status, sid)
+    -> VALUES (rdate, registration_status, NEW.sid);
+    -> END //
+Query OK, 0 rows affected (0.03 sec)
+
+mysql> delimiter ;
+
+5. enter data in result table
+
+mysql> -- for rank 
+mysql> delimiter //
+mysql> CREATE PROCEDURE calculate_ranks()
+    -> BEGIN
+    -> DECLARE done INT DEFAULT FALSE;
+    -> DECLARE student_id INT;
+    -> DECLARE student_marks INT;
+    -> DECLARE ranks INT DEFAULT 0;
+    -> DECLARE cur CURSOR FOR SELECT sid, marks FROM result ORDER BY marks DESC;
+    -> DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
+    -> OPEN cur;
+    -> read_loop: LOOP
+    -> FETCH cur INTO student_id, student_marks;
+    -> IF done THEN
+    -> LEAVE read_loop;
+    -> END IF;
+    -> SET ranks = ranks + 1;
+    -> UPDATE result SET ranks = ranks WHERE sid = student_id;
+    -> END LOOP;
+    -> CLOSE cur;
+    -> END //
+Query OK, 0 rows affected (0.03 sec)
+
+mysql> delimiter ;
+
+mysql> -- for marks
+mysql> DELIMITER $$
+mysql> CREATE FUNCTION generate_exam_score()
+    -> RETURNS INT
+    -> DETERMINISTIC
+    -> NO SQL
+    -> BEGIN
+    -> DECLARE total_questions INT DEFAULT 90; -- Total questions
+    -> DECLARE correct_answers INT DEFAULT 0;
+    -> DECLARE incorrect_answers INT DEFAULT 0;
+    -> DECLARE unanswered_questions INT DEFAULT 0;
+    -> SET correct_answers = FLOOR(RAND() * total_questions * 0.6);
+    -> SET incorrect_answers = FLOOR(RAND() * (total_questions - correct_answers));
+    -> SET unanswered_questions = total_questions - (correct_answers + incorrect_answers);
+    -> RETURN (correct_answers * 4) + (incorrect_answers * -1);
+    -> END $$
+Query OK, 0 rows affected (0.01 sec)
+
+mysql> DELIMITER ;
+
+mysql> -- for update
+mysql> DELIMITER //
+mysql> CREATE TRIGGER student_result
+    -> AFTER INSERT ON registration
+    -> FOR EACH ROW
+    -> BEGIN
+    -> DECLARE exam_score INT DEFAULT 0;
+    -> DECLARE student_admit_card_id INT;
+    -> IF NEW.status = 'complete' THEN
+    -> SET exam_score = generate_exam_score();
+    -> SELECT admit_card_id INTO student_admit_card_id FROM student WHERE sid = NEW.sid;
+    -> IF student_admit_card_id IS NOT NULL THEN
+    -> INSERT INTO result (marks, admitcardid, sid)
+    -> VALUES (exam_score, student_admit_card_id, NEW.sid);
+    -> CALL calculate_ranks();
+    -> END IF;
+    -> END IF;
+    -> END //
+Query OK, 0 rows affected (0.03 sec)
+
+mysql> DELIMITER ;
